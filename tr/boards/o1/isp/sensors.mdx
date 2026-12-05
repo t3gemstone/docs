@@ -98,8 +98,8 @@ Modülün lensinde kapak ve diyafram halkası bulunur: ilk testten önce kapak �
 <Warning>
 Kart üzerinde ölçülenler (Kamera ISP SDK `sensors/imx477/README.md`):
 
-- AE karanlık yakınsar: en yüksek pozlamaya ve yaklaşık 3x analog kazanca ulaşır, elle ayarlanan pozlamanın
-  yaklaşık 0.8 EV altında kalır.
+- Gamma LUT'u TI'ın eğrisidir (ilk sürümde düz bir doğruydu ve görüntüyü karartıyordu). 2026-12-05'ten önce
+  derlenen paketlerde yeni `dcc_viss.bin` gerekir.
 - AE ve AWB birlikte açıkken görüntü birkaç saniyede neredeyse siyaha gider. Tek başına ikisi de çalışır;
   `sink_0::ae-mode=2 sink_0::awb-mode=2` ve elle ayarlanan pozlamayla beyaz dengesi kullanılabilir düzeydedir.
 - İlk iki karede beyaz dengesi uygulanmamıştır ve yeşil görünür; bu kareler atılmalıdır.

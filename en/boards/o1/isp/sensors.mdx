@@ -99,8 +99,8 @@ The module's lens has a cap and an iris ring: take the cap off and open the iris
 <Warning>
 Measured on a board (Camera ISP SDK `sensors/imx477/README.md`):
 
-- AE converges dark: it reaches the maximum exposure and about 3x analogue gain and stays roughly 0.8 EV below a
-  hand-set exposure.
+- The gamma LUT is TI's curve (the first release had a linear ramp, which made the image dark). Packages built
+  before 2026-12-05 need the new `dcc_viss.bin`.
 - With AE and AWB both enabled the image goes to near black within a few seconds. Either one alone works; with
   `sink_0::ae-mode=2 sink_0::awb-mode=2` and a hand-set exposure the white balance is usable.
 - The first two frames have no white balance applied and look green; discard them.
