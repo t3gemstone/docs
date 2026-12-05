@@ -57,8 +57,20 @@ removes the embedded data pad and crops the widths the capture DMA cannot take t
 1328x990 with the sensor's digital crop.
 
 The tuning is bootstrapped: the 12-bit dependent components come from TI's IMX390 tuning, the colour matrix,
-gamma and AWB tuning from the `imx230` descriptor; the black level is 256. Exposure and brightness are right,
-colours are approximate until the sensor is tuned.
+gamma and AWB tuning from the `imx230` descriptor; the black level is 256. Colours are approximate until the
+sensor is tuned.
+
+<Warning>
+Measured on a board (Camera ISP SDK `sensors/imx477/README.md`):
+
+- AE converges dark: it reaches the maximum exposure and about 3x analogue gain and stays roughly 0.8 EV below a
+  hand-set exposure.
+- With AE and AWB both enabled the image goes to near black within a few seconds. Either one alone works; with
+  `sink_0::ae-mode=2 sink_0::awb-mode=2` and a hand-set exposure the white balance is usable.
+- The first two frames have no white balance applied and look green; discard them.
+- The mode runs at 50 fps only with `vertical_blanking=413`, which `camera-isp-sdk setup` writes; otherwise it
+  runs at 34 fps.
+</Warning>
 
 ## OV5647
 

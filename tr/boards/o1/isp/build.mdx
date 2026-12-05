@@ -140,6 +140,20 @@ bölümünde anlatılmaktadır. Depo dışındaki bir çekirdek dizini ortamın 
 task drivers KDIR=/run/host/path/to/kernel-build
 ```
 
+<Note>
+[Kernel](/tr/sdk/kernel) sayfası Yocto 6.1 çekirdeğini anlatır; Ubuntu imajı ise `6.12.24-ti` çalıştırır ve kartta
+çekirdek başlık dosyaları (headers) yoktur. T3 çekirdeğinde `CONFIG_MODVERSIONS` ve `CONFIG_MODULE_SIG` kapalı
+olduğundan, `KDIR` için kartın kendi yapılandırmasıyla hazırlanmış bir 6.12.24-ti kaynak ağacı yeterlidir:
+
+```bash
+ssh gemstone@<kart-ip-adresi> 'zcat /proc/config.gz' > config-6.12.24-ti
+cp config-6.12.24-ti <çekirdek-kaynağı>/.config
+make -C <çekirdek-kaynağı> ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig modules_prepare
+```
+
+Kurmadan önce `modinfo -F vermagic imx477.ko` çıktısı, kartta `modinfo -F vermagic imx219` çıktısıyla aynı olmalıdır.
+</Note>
+
 Modüller (`.ko`) kaynaklarının yanında derlenir. `task package` bunları pakete ekler; paket de kartta
 `/lib/modules/<çekirdek>/updates/` altına kurar.
 

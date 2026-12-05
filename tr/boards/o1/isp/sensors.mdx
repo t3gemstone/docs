@@ -57,8 +57,18 @@ Uyarlamada gömülü veri (embedded data) pad'i kaldırılmış, yakalama DMA's�
 dijital kırpmasıyla 1920x1080, 2016x1520 ve 1328x990'a indirilmiştir.
 
 ISP ayarı başlangıç düzeyindedir: 12 bite bağlı bileşenler TI'nin IMX390 ayarından, renk matrisi, gamma ve AWB
-ayarı `imx230` tanımlayıcısından alınmıştır; siyah seviyesi 256'dır. Pozlama ve parlaklık doğru, renkler ise
-sensör ayarlanana kadar yaklaşıktır.
+ayarı `imx230` tanımlayıcısından alınmıştır; siyah seviyesi 256'dır. Renkler sensör ayarlanana kadar yaklaşıktır.
+
+<Warning>
+Kart üzerinde ölçülenler (Kamera ISP SDK `sensors/imx477/README.md`):
+
+- AE karanlık yakınsar: en yüksek pozlamaya ve yaklaşık 3x analog kazanca ulaşır, elle ayarlanan pozlamanın
+  yaklaşık 0.8 EV altında kalır.
+- AE ve AWB birlikte açıkken görüntü birkaç saniyede neredeyse siyaha gider. Tek başına ikisi de çalışır;
+  `sink_0::ae-mode=2 sink_0::awb-mode=2` ve elle ayarlanan pozlamayla beyaz dengesi kullanılabilir düzeydedir.
+- İlk iki karede beyaz dengesi uygulanmamıştır ve yeşil görünür; bu kareler atılmalıdır.
+- Mod yalnızca `vertical_blanking=413` ile 50 fps çalışır; bunu `camera-isp-sdk setup` yazar, yazılmazsa 34 fps çalışır.
+</Warning>
 
 ## OV5647
 

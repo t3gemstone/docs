@@ -138,6 +138,21 @@ repository shows up under `/run/host` in the environment.
 task drivers KDIR=/run/host/path/to/kernel-build
 ```
 
+<Note>
+The [Kernel](/en/sdk/kernel) page describes the Yocto 6.1 kernel; the Ubuntu image runs `6.12.24-ti` and has no kernel
+headers on the board. Since the T3 kernel has `CONFIG_MODVERSIONS` and `CONFIG_MODULE_SIG` disabled, a 6.12.24-ti
+source tree prepared with the board's own config is enough for `KDIR`:
+
+```bash
+ssh gemstone@<board-ip-address> 'zcat /proc/config.gz' > config-6.12.24-ti
+cp config-6.12.24-ti <kernel-source>/.config
+make -C <kernel-source> ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig modules_prepare
+```
+
+Before installing, `modinfo -F vermagic imx477.ko` must print the same value as `modinfo -F vermagic imx219` on the
+board.
+</Note>
+
 The modules (`.ko`) are built next to their sources. `task package` puts them into the package, which installs
 them under `/lib/modules/<kernel>/updates/` on the board.
 
