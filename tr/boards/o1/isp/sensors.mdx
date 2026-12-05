@@ -59,6 +59,42 @@ dijital kırpmasıyla 1920x1080, 2016x1520 ve 1328x990'a indirilmiştir.
 ISP ayarı başlangıç düzeyindedir: 12 bite bağlı bileşenler TI'nin IMX390 ayarından, renk matrisi, gamma ve AWB
 ayarı `imx230` tanımlayıcısından alınmıştır; siyah seviyesi 256'dır. Renkler sensör ayarlanana kadar yaklaşıktır.
 
+Modülün lensinde kapak ve diyafram halkası bulunur: ilk testten önce kapak çıkarılmalı ve diyafram açılmalıdır.
+
+<Steps>
+  <Step title="Sürücünün Derlenmesi">
+    Sürücü imajda ve T3 Gemstone paket deposunda yoktur. Bilgisayarda, imajın çekirdeğine ait
+    [t3gemstone/linux](https://github.com/t3gemstone/linux) ağacına karşı derlenir
+    ([Sensör Sürücülerinin Derlenmesi](/tr/boards/o1/isp/build#6-sensör-sürücülerinin-derlenmesi)):
+
+    ```bash
+    task drivers SENSORS=imx477 KDIR=/run/host/path/to/linux
+    scp sensors/imx477/driver/imx477.ko gemstone@<kart-ip-adresi>:/tmp/
+    ```
+  </Step>
+  <Step title="Sürücünün Kurulması">
+    ```bash
+    sudo mkdir -p /lib/modules/6.12.24-ti/updates
+    sudo cp /tmp/imx477.ko /lib/modules/6.12.24-ti/updates/
+    sudo depmod -a
+    modinfo -F depends imx477   # v4l2-cci,videodev,v4l2-fwnode,v4l2-async,mc
+    ```
+  </Step>
+  <Step title="Overlay'in Eklenmesi">
+    `k3-am67a-t3-gem-o1-csi0-imx477.dtbo` (kamera CSI0'da), `uEnv.txt` dosyasına
+    `k3-am67a-t3-gem-o1-edgeai-apps.dtbo` ile birlikte eklenir ve kart `sudo reboot` ile yeniden başlatılır. Açılıştan
+    sonra `sudo dmesg | grep imx477` çıktısında `imx477 5-001a: Device found is imx477` görünür.
+  </Step>
+  <Step title="Kameranın Yapılandırılması ve Görüntünün İzlenmesi">
+    ```bash
+    sudo bash -c 'source /opt/t3-edgeai-env; camera-isp-sdk doctor; camera-isp-sdk setup'
+    sudo bash -c 'source /opt/t3-edgeai-env; camera-isp-sdk pipeline imx477 --sink stream --run'
+    ```
+
+    Bilgisayarda: `ffplay -fflags nobuffer -flags low_delay tcp://<kart-ip-adresi>:5000`.
+  </Step>
+</Steps>
+
 <Warning>
 Kart üzerinde ölçülenler (Kamera ISP SDK `sensors/imx477/README.md`):
 

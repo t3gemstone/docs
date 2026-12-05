@@ -60,6 +60,42 @@ The tuning is bootstrapped: the 12-bit dependent components come from TI's IMX39
 gamma and AWB tuning from the `imx230` descriptor; the black level is 256. Colours are approximate until the
 sensor is tuned.
 
+The module's lens has a cap and an iris ring: take the cap off and open the iris before the first test.
+
+<Steps>
+  <Step title="Building the Driver">
+    The driver is not on the image and not in the T3 Gemstone package repository. It is built on a computer
+    against the [t3gemstone/linux](https://github.com/t3gemstone/linux) tree of the image's kernel
+    ([Building Sensor Drivers](/en/boards/o1/isp/build#6-building-sensor-drivers)):
+
+    ```bash
+    task drivers SENSORS=imx477 KDIR=/run/host/path/to/linux
+    scp sensors/imx477/driver/imx477.ko gemstone@<board-ip-address>:/tmp/
+    ```
+  </Step>
+  <Step title="Installing the Driver">
+    ```bash
+    sudo mkdir -p /lib/modules/6.12.24-ti/updates
+    sudo cp /tmp/imx477.ko /lib/modules/6.12.24-ti/updates/
+    sudo depmod -a
+    modinfo -F depends imx477   # v4l2-cci,videodev,v4l2-fwnode,v4l2-async,mc
+    ```
+  </Step>
+  <Step title="Adding the Overlay">
+    `k3-am67a-t3-gem-o1-csi0-imx477.dtbo` (camera on CSI0) is added to `uEnv.txt` next to
+    `k3-am67a-t3-gem-o1-edgeai-apps.dtbo` and the board is rebooted with `sudo reboot`. After the reboot,
+    `sudo dmesg | grep imx477` shows `imx477 5-001a: Device found is imx477`.
+  </Step>
+  <Step title="Configuring the Camera and Viewing the Image">
+    ```bash
+    sudo bash -c 'source /opt/t3-edgeai-env; camera-isp-sdk doctor; camera-isp-sdk setup'
+    sudo bash -c 'source /opt/t3-edgeai-env; camera-isp-sdk pipeline imx477 --sink stream --run'
+    ```
+
+    On the computer: `ffplay -fflags nobuffer -flags low_delay tcp://<board-ip-address>:5000`.
+  </Step>
+</Steps>
+
 <Warning>
 Measured on a board (Camera ISP SDK `sensors/imx477/README.md`):
 
