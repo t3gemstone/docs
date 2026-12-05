@@ -46,14 +46,30 @@ camera-isp-sdk pipeline ov5647 --sink h264 --frames 300 --output video.mp4 --run
 camera-isp-sdk pipeline ov5647 --sink fake --run
 ```
 
+```bash Bilgisayarda canlı görüntü
+camera-isp-sdk pipeline ov5647 --sink stream --run
+```
+
 | Seçenek | Açıklama |
 |---------|----------|
-| `--sink display\|jpeg\|h264\|fake` | Çıkış: ekran, son kareyi JPEG olarak kaydetme, MP4 dosyası, kare hızı ölçümü |
+| `--sink display\|jpeg\|h264\|fake\|stream` | Çıkış: ekran, son kareyi JPEG olarak kaydetme, MP4 dosyası, kare hızı ölçümü, TCP üzerinden H.264 yayını |
+| `--port N` | `--sink stream` için TCP portu (varsayılan 5000) |
 | `--output DOSYA` | JPEG/H.264 çıkış dosyası |
 | `--frames N` | N kare sonra durur (JPEG için varsayılan 90; otomatik pozlamanın oturmasına zaman tanır) |
 | `--scale GENxYÜK` | `tiovxmultiscaler` ile donanımda ölçekler |
 | `--ldc` | Lens distorsiyon düzeltmesi ekler (yalnızca LDC ayarı olan sensörler, örneğin `imx230`) |
 | `--cam N` | Aynı sensörden birden fazla varsa kamera numarası |
+
+<Tip>
+`--sink stream` ile kart görüntüyü donanımda H.264 olarak kodlar ve TCP üzerinden MPEG-TS olarak yayınlar. Bağlantıyı
+bilgisayar kart tarafına açtığı için bilgisayardaki güvenlik duvarı yayını engellemez:
+
+```bash
+ffplay -fflags nobuffer -flags low_delay tcp://<kart-ip-adresi>:5000
+```
+
+`vlc tcp://<kart-ip-adresi>:5000` de kullanılabilir. USB-C bağlantısında kartın adresi `192.168.7.2`'dir.
+</Tip>
 
 ## 2. Kendi GStreamer Hattınız
 
@@ -102,6 +118,9 @@ v4l2-ctl -d /dev/video-ov5647-cam0 --stream-mmap --stream-skip=30 --stream-count
 | Belirti | Olası neden |
 |---------|-------------|
 | `media-ctl -p` çıktısında sensör yok | Overlay yüklenmemiş (`ls /proc/device-tree/chosen/overlays`), sürücü kurulu değil (`camera-isp-sdk doctor` bildirir), yanlış port |
+| Kamera CSI0'dayken `dmesg`'de sensör düğümü `i2c@20000000` / `ticsi2rx@30122000` altında | CSI1 overlay'i açık; CSI0 `i2c@20020000` / `ticsi2rx@30102000`'dir. Overlay kablonun takılı olduğu konnektörle eşleşmelidir |
+| Ham kareler en uzun pozlamada bile siyah seviyesinde (IMX477: yaklaşık 256) | Sensöre ışık girmiyor: lens kapağı takılı ya da diyafram kapalı |
+| `ffplay`: "non-existing PPS 0 referenced" | İzleyici tek anahtar kareden sonra bağlandı; her 30 karede anahtar kare ve SPS/PPS gönderen `--sink stream` kullanılmalı |
 | `setup`: "driver chose ..." | Sürücü tanımlayıcıdaki modu veya Bayer sırasını desteklemiyor |
 | `v4l2-ctl` hiç kare almıyor | Bağlantı hızı veya hat sayısı yanlış; `dmesg` çıktısında CSI-2 hatalarına bakabilirsiniz |
 | `Broken pipe` hatası | `camera-isp-sdk setup` çalıştırılmamış veya genişlik yakalama DMA'sına uygun değil |
