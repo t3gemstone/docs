@@ -140,17 +140,20 @@ task drivers KDIR=/run/host/path/to/kernel-build
 
 <Note>
 The [Kernel](/en/sdk/kernel) page describes the Yocto 6.1 kernel; the Ubuntu image runs `6.12.24-ti` and has no kernel
-headers on the board. Since the T3 kernel has `CONFIG_MODVERSIONS` and `CONFIG_MODULE_SIG` disabled, a 6.12.24-ti
-source tree prepared with the board's own config is enough for `KDIR`:
+headers on the board. `KDIR` is a built [t3gemstone/linux](https://github.com/t3gemstone/linux) tree at the commit in
+the board's kernel package version (`6.12.24+git1317499+53c028f880` → `53c028f880`). `modules_prepare` alone is not
+enough: without `Module.symvers` modpost reports undefined symbols. The build needs `cpio`.
 
 ```bash
-ssh gemstone@<board-ip-address> 'zcat /proc/config.gz' > config-6.12.24-ti
-cp config-6.12.24-ti <kernel-source>/.config
-make -C <kernel-source> ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig modules_prepare
+git init linux && cd linux
+git remote add origin https://github.com/t3gemstone/linux.git
+git fetch --depth 1 origin 53c028f880c20d76b8f313e1b55a094bcfc8deec && git checkout FETCH_HEAD
+make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- LOCALVERSION=-ti t3_gem_o1_defconfig
+make -j$(nproc) ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- LOCALVERSION=-ti Image modules
 ```
 
 Before installing, `modinfo -F vermagic imx477.ko` must print the same value as `modinfo -F vermagic imx219` on the
-board.
+board (`6.12.24-ti SMP preempt_rt mod_unload aarch64`).
 </Note>
 
 The modules (`.ko`) are built next to their sources. `task package` puts them into the package, which installs
