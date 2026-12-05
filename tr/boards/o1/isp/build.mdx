@@ -140,6 +140,25 @@ bölümünde anlatılmaktadır. Depo dışındaki bir çekirdek dizini ortamın 
 task drivers KDIR=/run/host/path/to/kernel-build
 ```
 
+<Note>
+[Kernel](/tr/sdk/kernel) sayfası Yocto 6.1 çekirdeğini anlatır; Ubuntu imajı ise `6.12.24-ti` çalıştırır ve kartta
+çekirdek başlık dosyaları (headers) yoktur. `KDIR`, kartın çekirdek paket sürümündeki commit'te
+(`6.12.24+git1317499+53c028f880` → `53c028f880`) derlenmiş bir [t3gemstone/linux](https://github.com/t3gemstone/linux)
+ağacıdır. Yalnızca `modules_prepare` yeterli değildir: `Module.symvers` olmadan modpost tanımsız sembol hatası verir.
+Derleme `cpio` gerektirir.
+
+```bash
+git init linux && cd linux
+git remote add origin https://github.com/t3gemstone/linux.git
+git fetch --depth 1 origin 53c028f880c20d76b8f313e1b55a094bcfc8deec && git checkout FETCH_HEAD
+make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- LOCALVERSION=-ti t3_gem_o1_defconfig
+make -j$(nproc) ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- LOCALVERSION=-ti Image modules
+```
+
+Kurmadan önce `modinfo -F vermagic imx477.ko` çıktısı, kartta `modinfo -F vermagic imx219` çıktısıyla aynı olmalıdır
+(`6.12.24-ti SMP preempt_rt mod_unload aarch64`).
+</Note>
+
 Modüller (`.ko`) kaynaklarının yanında derlenir. `task package` bunları pakete ekler; paket de kartta
 `/lib/modules/<çekirdek>/updates/` altına kurar.
 

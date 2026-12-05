@@ -44,14 +44,30 @@ camera-isp-sdk pipeline ov5647 --sink h264 --frames 300 --output video.mp4 --run
 camera-isp-sdk pipeline ov5647 --sink fake --run
 ```
 
+```bash Live view on a computer
+camera-isp-sdk pipeline ov5647 --sink stream --run
+```
+
 | Option | Description |
 |--------|-------------|
-| `--sink display\|jpeg\|h264\|fake` | Output: display, last frame as JPEG, MP4 file, frame rate measurement |
+| `--sink display\|jpeg\|h264\|fake\|stream` | Output: display, last frame as JPEG, MP4 file, frame rate measurement, H.264 stream over TCP |
+| `--port N` | TCP port of `--sink stream` (5000 by default) |
 | `--output FILE` | JPEG/H.264 output file |
 | `--frames N` | Stops after N frames (90 by default for JPEG, giving auto exposure time to settle) |
 | `--scale WIDTHxHEIGHT` | Scales in hardware with `tiovxmultiscaler` |
 | `--ldc` | Adds lens distortion correction (sensors with LDC tuning only, e.g. `imx230`) |
 | `--cam N` | Camera number when there is more than one of the same sensor |
+
+<Tip>
+With `--sink stream` the board encodes H.264 in hardware and serves it as MPEG-TS over TCP. The computer connects to
+the board, so a firewall on the computer does not block it:
+
+```bash
+ffplay -fflags nobuffer -flags low_delay tcp://<board-ip-address>:5000
+```
+
+`vlc tcp://<board-ip-address>:5000` works too. Over the USB-C connection the board is `192.168.7.2`.
+</Tip>
 
 ## 2. Your Own GStreamer Pipeline
 
@@ -100,6 +116,10 @@ v4l2-ctl -d /dev/video-ov5647-cam0 --stream-mmap --stream-skip=30 --stream-count
 | Symptom | Likely cause |
 |---------|--------------|
 | No sensor in `media-ctl -p` | Overlay not loaded (`ls /proc/device-tree/chosen/overlays`), driver not installed (`camera-isp-sdk doctor` reports it), wrong port |
+| Sensor node under `i2c@20000000` / `ticsi2rx@30122000` in `dmesg` while the camera is on CSI0 | The CSI1 overlay is enabled; CSI0 is `i2c@20020000` / `ticsi2rx@30102000`. The overlay must match the connector the cable is on |
+| `--sink: invalid choice: 'stream'` | An older package is installed on the board; extract the new package over `/` ([Installation](/en/boards/o1/isp/installation#2-installing-the-package)) |
+| `ffplay`: "Connection refused" | Nothing is streaming on the board: start `--sink stream` there first, keep it running, then start `ffplay` |
+| `ffplay`: "non-existing PPS 0 referenced" | The viewer joined after the only keyframe; use `--sink stream`, which sends a keyframe and SPS/PPS every 30 frames |
 | `setup`: "driver chose ..." | The driver does not support the descriptor's mode or Bayer order |
 | `v4l2-ctl` receives no frames | Wrong link frequency or lane count; you can check `dmesg` for CSI-2 errors |
 | `Broken pipe` | `camera-isp-sdk setup` not run, or a width the capture DMA cannot take |

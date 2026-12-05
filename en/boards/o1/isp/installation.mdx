@@ -106,7 +106,7 @@ package with a new plugin patch does, and `camera-isp-sdk doctor` reports it.
 |--------|--------|
 | `imx219` | On the image, nothing to do. |
 | `ov5647` | Enabled in the kernel but not on the image: `sudo apt install kernel-module-ov5647-6.12.24-ti` |
-| `imx477` | Ships with the Camera ISP SDK. |
+| `imx477` | Not on the image and not in the T3 package repository. Build it with `task drivers` ([Building Sensor Drivers](/en/boards/o1/isp/build#6-building-sensor-drivers)); the CI package does not contain it. |
 | `imx230` | On the image (`arducam-pivariety`), nothing to do. |
 
 The drivers built in [Building Sensor Drivers](/en/boards/o1/isp/build#6-building-sensor-drivers) are installed
