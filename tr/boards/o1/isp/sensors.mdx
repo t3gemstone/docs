@@ -57,9 +57,7 @@ Uyarlamada gömülü veri (embedded data) pad'i kaldırılmış, yakalama DMA's�
 dijital kırpmasıyla 1920x1080, 2016x1520 ve 1328x990'a indirilmiştir.
 
 ISP ayarı başlangıç düzeyindedir: 12 bite bağlı bileşenler TI'nin IMX390 ayarından, renk matrisi, gamma ve AWB
-ayarı `imx230` tanımlayıcısından alınmıştır; siyah seviyesi 256'dır. Renkler sensör ayarlanana kadar yaklaşıktır.
-
-Modülün lensinde kapak ve diyafram halkası bulunur: ilk testten önce kapak çıkarılmalı ve diyafram açılmalıdır.
+ayarı `imx230` tanımlayıcısından alınmıştır; siyah seviyesi 256'dır.
 
 <Steps>
   <Step title="Sürücünün Derlenmesi">
@@ -100,8 +98,6 @@ Kart üzerinde ölçülenler (Kamera ISP SDK `sensors/imx477/README.md`):
 
 - Gamma LUT'u TI'ın eğrisidir (ilk sürümde düz bir doğruydu ve görüntüyü karartıyordu). 2026-12-05'ten önce
   derlenen paketlerde yeni `dcc_viss.bin` gerekir.
-- AE ve AWB birlikte açıkken görüntü birkaç saniyede neredeyse siyaha gider. Tek başına ikisi de çalışır;
-  `sink_0::ae-mode=2 sink_0::awb-mode=2` ve elle ayarlanan pozlamayla beyaz dengesi kullanılabilir düzeydedir.
 - İlk iki karede beyaz dengesi uygulanmamıştır ve yeşil görünür; bu kareler atılmalıdır.
 - Mod yalnızca `vertical_blanking=413` ile 50 fps çalışır; bunu `camera-isp-sdk setup` yazar, yazılmazsa 34 fps çalışır.
 </Warning>

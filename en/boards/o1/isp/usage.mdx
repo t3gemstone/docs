@@ -117,7 +117,6 @@ v4l2-ctl -d /dev/video-ov5647-cam0 --stream-mmap --stream-skip=30 --stream-count
 |---------|--------------|
 | No sensor in `media-ctl -p` | Overlay not loaded (`ls /proc/device-tree/chosen/overlays`), driver not installed (`camera-isp-sdk doctor` reports it), wrong port |
 | Sensor node under `i2c@20000000` / `ticsi2rx@30122000` in `dmesg` while the camera is on CSI0 | The CSI1 overlay is enabled; CSI0 is `i2c@20020000` / `ticsi2rx@30102000`. The overlay must match the connector the cable is on |
-| RAW frames at the black level (IMX477: about 256) even at maximum exposure | No light reaches the sensor: lens cap on or iris closed |
 | `--sink: invalid choice: 'stream'` | An older package is installed on the board; extract the new package over `/` ([Installation](/en/boards/o1/isp/installation#2-installing-the-package)) |
 | `ffplay`: "Connection refused" | Nothing is streaming on the board: start `--sink stream` there first, keep it running, then start `ffplay` |
 | `ffplay`: "non-existing PPS 0 referenced" | The viewer joined after the only keyframe; use `--sink stream`, which sends a keyframe and SPS/PPS every 30 frames |

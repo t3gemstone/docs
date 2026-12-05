@@ -119,7 +119,6 @@ v4l2-ctl -d /dev/video-ov5647-cam0 --stream-mmap --stream-skip=30 --stream-count
 |---------|-------------|
 | `media-ctl -p` çıktısında sensör yok | Overlay yüklenmemiş (`ls /proc/device-tree/chosen/overlays`), sürücü kurulu değil (`camera-isp-sdk doctor` bildirir), yanlış port |
 | Kamera CSI0'dayken `dmesg`'de sensör düğümü `i2c@20000000` / `ticsi2rx@30122000` altında | CSI1 overlay'i açık; CSI0 `i2c@20020000` / `ticsi2rx@30102000`'dir. Overlay kablonun takılı olduğu konnektörle eşleşmelidir |
-| Ham kareler en uzun pozlamada bile siyah seviyesinde (IMX477: yaklaşık 256) | Sensöre ışık girmiyor: lens kapağı takılı ya da diyafram kapalı |
 | `--sink: invalid choice: 'stream'` | Kartta eski bir paket kurulu; yeni paket `/` üzerine açılmalı ([Kurulum](/tr/boards/o1/isp/installation)) |
 | `ffplay`: "Connection refused" | Kartta yayın çalışmıyor: önce kartta `--sink stream` başlatılıp açık bırakılmalı, sonra `ffplay` çalıştırılmalı |
 | `ffplay`: "non-existing PPS 0 referenced" | İzleyici tek anahtar kareden sonra bağlandı; her 30 karede anahtar kare ve SPS/PPS gönderen `--sink stream` kullanılmalı |
