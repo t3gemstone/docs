@@ -1,0 +1,181 @@
+---
+title: 'Simulink'
+description: 'Run Simulink models in real time on T3 Gemstone O1'
+---
+
+<Tip>
+By the end of this section, you will be able to:
+
+* Build a Simulink model on T3 Gemstone O1 and run it in real time under the PREEMPT_RT kernel
+* Watch signals and change parameters from Simulink while the model runs (external mode)
+* Use the on-board IMU and barometer, GPIO, PWM, serial, I2C, SPI, CAN, UDP, MQTT, audio, cameras, the display and
+  the C7x/MMA accelerators from blocks
+* Build MATLAB functions into programs on the board with MATLAB Coder
+* Run generated code processor-in-the-loop (PIL) and measure task execution times on the board
+* Test a controller on the board against a simulated vehicle (hardware-in-the-loop)
+</Tip>
+
+## 1. Introduction
+
+**T3 Gemstone O1 Target for Simulink** is an open-source package for MATLAB® and Simulink®. It adds T3 Gemstone O1
+as a hardware board in Simulink and a library of blocks for the board's peripherals. Embedded Coder generates C code
+from the model; the code is copied to the board over SSH and compiled there with the board's own CMake and gcc, so the
+computer needs no cross-compiler.
+
+The program runs at a fixed step with `SCHED_FIFO` priority on the board's real-time kernel. It counts overruns, step
+time and wake-up lateness, and outputs such as PWM and GPIO go to a safe value when the program stops, crashes or is
+killed.
+
+<Frame>
+    <img src="/images/simulink/library.png" alt="T3 Gemstone O1 block library in Simulink" />
+</Frame>
+
+## 2. Requirements
+
+| Part | Requirement |
+| --- | --- |
+| Computer | macOS; MATLAB R2026b with Simulink, Embedded Coder, Simulink Coder and MATLAB Coder |
+| Board | T3 Gemstone O1 with the Ubuntu 22.04 image (PREEMPT_RT kernel) |
+| Link | SSH with key login, for example over the USB network (board at `192.168.7.2`) |
+
+## 3. Installation
+
+In MATLAB, open **Add-Ons > Get Add-Ons**, search for **T3 Gemstone O1** and install the package. It is also on
+[MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185442-t3-gemstone-o1-target-for-simulink),
+and the `.mltbx` file is on the
+[release page](https://github.com/bturkoglu/t3-gemstone-o1-simulink/releases/latest) of the source repository.
+
+The blocks appear in the Library Browser under **T3 Gemstone O1**, and the help pages in the Help browser under
+**Supplemental Software**.
+
+## 4. Preparing the Board
+
+Install the build tools and libraries on the board:
+
+```bash
+sudo apt install build-essential cmake libgpiod-dev libasound2-dev
+```
+
+Allow key login from the computer:
+
+```bash
+ssh-copy-id -i ~/.ssh/id_ed25519.pub gemstone@192.168.7.2
+```
+
+PWM pins also need their overlays in `/boot/uEnv.txt` and a udev rule; the
+[board setup guide](https://github.com/bturkoglu/t3-gemstone-o1-simulink/blob/main/docs/board-setup.md) lists each
+step and the header pins the blocks use. Then check the board from MATLAB:
+
+```matlab
+o1_check_board           % prints PASS or FAIL and the command that fixes each item; changes nothing
+```
+
+## 5. First Model in External Mode
+
+```matlab
+o1_register              % adds the board, toolchain and connections
+o1_connect               % gemstone@192.168.7.2 with ~/.ssh/id_ed25519
+n = o1_names;
+coder.make.configureToolchainForRemoteBuild(n.toolchain, '/home/gemstone/o1-simulink-build');
+
+mdl = 'o1_ex_imu';       % example: IMU at 1 kHz on scopes
+open_system(mdl);
+o1_prepare_model(mdl, struct('extmode', true));
+set_param(mdl, 'SimulationMode', 'external');
+set_param(mdl, 'SimulationCommand', 'start')    % builds on the board, starts the program, connects
+```
+
+The first start takes about a minute. Stop the model with `set_param(mdl, 'SimulationCommand', 'stop')`; the
+program's summary (steps, overruns, lateness, step time) is written to a log next to it on the board.
+
+## 6. Blocks
+
+| Group | Blocks |
+| --- | --- |
+| Sensors | IMU (ICM-20948), Barometer (LPS22DF) |
+| GPIO and PWM | Digital Output, Digital Input, PWM (ESCs and servos, with arm input) |
+| Serial, I2C, SPI and CAN | Serial Read/Write, I2C Controller Read/Write, SPI Controller Transfer, CAN Transmit/Receive (CAN FD) |
+| Network | UDP Send/Receive, MQTT Publish/Subscribe |
+| Audio and video | ALSA Audio Capture/Playback, V4L2 Video Capture, Video Display (HDMI or DSI), Video Stream Send/Receive |
+| Deep learning accelerator | TIDL Inference on a C7x/MMA |
+| Diagnostics | Task Statistics (overruns, step time, load) |
+
+In simulation on the computer the board blocks output zeros, so the same model runs on the desk and on the board.
+
+## 7. Measured on the Board
+
+| Test | Result |
+| --- | --- |
+| 1 ms step at `SCHED_FIFO` 80 | 0 overruns; largest wake-up lateness 0.05 ms, also with all four cores busy |
+| IMU in external mode | 1 kHz, every sample uploaded |
+| TIDL Inference, RegNetX-200MF | 5.3 ms median; outputs equal to TI's onnxruntime TIDL provider |
+| Multitasking | IMU at 1 kHz and TIDL at 20 Hz in separate threads, 0 overruns |
+| Hardware-in-the-loop | round trip of one 4 ms step (median) between the board and Simulink |
+
+The full test list is in the repository's
+[testing notes](https://github.com/bturkoglu/t3-gemstone-o1-simulink/blob/main/docs/testing.md).
+
+## 8. Examples
+
+| Example | What it shows |
+| --- | --- |
+| `o1_ex_blink` | Digital output and input in external mode |
+| `o1_ex_imu` | IMU at 1 kHz on scopes |
+| `o1_ex_esc` | One ESC on a PWM pin, with throttle cap and ramp |
+| `o1_ex_udp` | IMU data streamed to MATLAB over UDP |
+| `hil_quad_example` | Hardware-in-the-loop and motor-in-the-loop |
+
+In the hardware-in-the-loop example, the attitude controller of a quadrotor runs on T3 Gemstone O1 and the vehicle
+is simulated in Simulink on the computer; the two exchange UDP packets every 4 ms. With the motor option, the board
+also drives four ESCs on a bench and sends its own IMU back. The figure shows a 60 s run with four motors and no
+propellers.
+
+<Frame>
+    <img src="/images/simulink/hil-quad-board-run.png" alt="Hardware-in-the-loop run on T3 Gemstone O1 with four motors" />
+</Frame>
+
+<Warning>
+Remove the propellers before running any model that drives motors.
+</Warning>
+
+## 9. PIL and MATLAB Functions
+
+Processor-in-the-loop runs the generated code on the board and compares it with the simulation; with profiling on,
+it reports the execution time of each task:
+
+```matlab
+o1_prepare_model(mdl, struct('pil', true, 'profile', true));
+out = sim(mdl, 'SimulationMode', 'processor-in-the-loop (pil)');
+report(out.executionProfile)
+```
+
+A MATLAB function that uses the blocks' System objects (for example `o1.IMU` and `o1.UDPSend`) can be built into a
+program that runs on the board every `Period` seconds:
+
+```matlab
+o = o1board;
+o1_codegen('imu_to_udp', {coder.Constant(o.hostAddress)}, 'Period', 0.001, 'Board', o);
+runModel(o, 'imu_to_udp')
+```
+
+## 10. Board Tools
+
+`o1board` is the connection object for scripts: it runs commands, copies files, and starts, lists and stops programs
+on the board. A program can also start at boot as a systemd service:
+
+```matlab
+addRunOnBoot(o, 'imu_to_udp', 'StartNow', true)
+```
+
+## 11. Source Code and Citation
+
+The source code, help pages and tests are in the
+[bturkoglu/t3-gemstone-o1-simulink](https://github.com/bturkoglu/t3-gemstone-o1-simulink) repository (MIT license).
+Bug reports and board test results are welcome there as issues.
+
+If you use the package in published work, please cite it:
+
+```text
+Türkoğlu, B. (2026). T3 Gemstone O1 Target for Simulink [Computer software]. Zenodo.
+https://doi.org/10.5281/zenodo.25071471
+```
