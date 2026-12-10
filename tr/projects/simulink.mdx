@@ -1,0 +1,182 @@
+---
+title: 'Simulink'
+description: 'Simulink modellerini T3 Gemstone O1 üzerinde gerçek zamanlı çalıştırma'
+---
+
+<Tip>
+Bu bölümün sonunda şunları yapabileceksiniz:
+
+* Bir Simulink modelini T3 Gemstone O1 üzerinde derleyip PREEMPT_RT çekirdeğinde gerçek zamanlı çalıştırmak
+* Model çalışırken sinyalleri Simulink'ten izlemek ve parametreleri değiştirmek (external mode)
+* Kart üzerindeki IMU ve barometreyi, GPIO, PWM, seri port, I2C, SPI, CAN, UDP, MQTT, ses, kamera, ekran ve C7x/MMA
+  hızlandırıcılarını bloklarla kullanmak
+* MATLAB fonksiyonlarını MATLAB Coder ile kartta çalışan programlara dönüştürmek
+* Üretilen kodu processor-in-the-loop (PIL) olarak çalıştırmak ve görevlerin süresini kartta ölçmek
+* Karttaki bir kontrolcüyü benzetimli bir araca karşı denemek (hardware-in-the-loop)
+</Tip>
+
+## 1. Giriş
+
+**T3 Gemstone O1 Target for Simulink**, MATLAB® ve Simulink® için açık kaynaklı bir pakettir. T3 Gemstone O1'i
+Simulink'e donanım kartı olarak ekler ve kartın çevre birimleri için bir blok kütüphanesi sunar. Embedded Coder
+modelden C kodu üretir; kod SSH ile karta kopyalanır ve orada kartın kendi CMake ve gcc araçlarıyla derlenir. Bu
+yüzden bilgisayarda çapraz derleyiciye gerek yoktur.
+
+Program kartın gerçek zamanlı çekirdeğinde `SCHED_FIFO` önceliğiyle sabit adımda çalışır. Adım aşımlarını, adım
+süresini ve uyanma gecikmesini sayar. Program durduğunda, çöktüğünde ya da sonlandırıldığında PWM ve GPIO gibi
+çıkışlar güvenli değere geçer.
+
+<Frame>
+    <img src="/images/simulink/library.png" alt="Simulink'te T3 Gemstone O1 blok kütüphanesi" />
+</Frame>
+
+## 2. Gereksinimler
+
+| Parça | Gereksinim |
+| --- | --- |
+| Bilgisayar | macOS; MATLAB R2026b, Simulink, Embedded Coder, Simulink Coder ve MATLAB Coder |
+| Kart | Ubuntu 22.04 imajlı (PREEMPT_RT çekirdekli) T3 Gemstone O1 |
+| Bağlantı | Anahtarla SSH girişi, örneğin USB ağı üzerinden (kart `192.168.7.2`) |
+
+## 3. Kurulum
+
+MATLAB'de **Add-Ons > Get Add-Ons** penceresini açın, **T3 Gemstone O1** diye arayın ve paketi kurun. Paket
+[MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185442-t3-gemstone-o1-target-for-simulink)
+üzerinde de bulunur; `.mltbx` dosyası ayrıca kaynak deponun
+[sürüm sayfasındadır](https://github.com/bturkoglu/t3-gemstone-o1-simulink/releases/latest).
+
+Bloklar Library Browser'da **T3 Gemstone O1** başlığı altında, yardım sayfaları da Help browser'da **Supplemental
+Software** altında görünür.
+
+## 4. Kartın Hazırlanması
+
+Derleme araçlarını ve kütüphaneleri karta kurun:
+
+```bash
+sudo apt install build-essential cmake libgpiod-dev libasound2-dev
+```
+
+Bilgisayardan anahtarla girişe izin verin:
+
+```bash
+ssh-copy-id -i ~/.ssh/id_ed25519.pub gemstone@192.168.7.2
+```
+
+PWM pinleri için ayrıca `/boot/uEnv.txt` içinde ilgili overlay'ler ve bir udev kuralı gerekir; adımlar ve blokların
+kullandığı pinler [kart hazırlama kılavuzunda](https://github.com/bturkoglu/t3-gemstone-o1-simulink/blob/main/docs/board-setup.md)
+yazılıdır. Ardından kartı MATLAB'den denetleyin:
+
+```matlab
+o1_check_board           % her madde için PASS ya da FAIL ve düzeltme komutunu yazar; hiçbir şeyi değiştirmez
+```
+
+## 5. External Mode ile İlk Model
+
+```matlab
+o1_register              % kartı, araç zincirini ve bağlantıları ekler
+o1_connect               % gemstone@192.168.7.2, ~/.ssh/id_ed25519
+n = o1_names;
+coder.make.configureToolchainForRemoteBuild(n.toolchain, '/home/gemstone/o1-simulink-build');
+
+mdl = 'o1_ex_imu';       % örnek: 1 kHz IMU verisi scope'larda
+open_system(mdl);
+o1_prepare_model(mdl, struct('extmode', true));
+set_param(mdl, 'SimulationMode', 'external');
+set_param(mdl, 'SimulationCommand', 'start')    % kartta derler, programı başlatır, bağlanır
+```
+
+İlk başlatma yaklaşık bir dakika sürer. Modeli `set_param(mdl, 'SimulationCommand', 'stop')` ile durdurun;
+programın özeti (adım sayısı, adım aşımı, uyanma gecikmesi, adım süresi) kartta programın yanındaki log dosyasına
+yazılır.
+
+## 6. Bloklar
+
+| Grup | Bloklar |
+| --- | --- |
+| Sensörler | IMU (ICM-20948), Barometre (LPS22DF) |
+| GPIO ve PWM | Digital Output, Digital Input, PWM (ESC ve servo, arm girişli) |
+| Seri port, I2C, SPI ve CAN | Serial Read/Write, I2C Controller Read/Write, SPI Controller Transfer, CAN Transmit/Receive (CAN FD) |
+| Ağ | UDP Send/Receive, MQTT Publish/Subscribe |
+| Ses ve görüntü | ALSA Audio Capture/Playback, V4L2 Video Capture, Video Display (HDMI ya da DSI), Video Stream Send/Receive |
+| Derin öğrenme hızlandırıcısı | C7x/MMA üzerinde TIDL Inference |
+| İzleme | Task Statistics (adım aşımı, adım süresi, yük) |
+
+Bilgisayardaki benzetimde kart blokları sıfır verir; böylece aynı model hem masada hem kartta çalışır.
+
+## 7. Kartta Ölçülenler
+
+| Deneme | Sonuç |
+| --- | --- |
+| `SCHED_FIFO` 80 ile 1 ms adım | 0 adım aşımı; en büyük uyanma gecikmesi 0,05 ms, dört çekirdek de doluyken bile |
+| External mode'da IMU | 1 kHz, her örnek aktarıldı |
+| TIDL Inference, RegNetX-200MF | ortanca 5,3 ms; çıktılar TI'ın onnxruntime TIDL sağlayıcısıyla aynı |
+| Çoklu görev | 1 kHz IMU ve 20 Hz TIDL ayrı iş parçacıklarında, 0 adım aşımı |
+| Hardware-in-the-loop | kart ile Simulink arasında gidiş-dönüş ortanca bir adım (4 ms) |
+
+Denemelerin tam listesi depodaki
+[test notlarındadır](https://github.com/bturkoglu/t3-gemstone-o1-simulink/blob/main/docs/testing.md).
+
+## 8. Örnekler
+
+| Örnek | Gösterdiği |
+| --- | --- |
+| `o1_ex_blink` | External mode'da dijital çıkış ve giriş |
+| `o1_ex_imu` | 1 kHz IMU verisi scope'larda |
+| `o1_ex_esc` | PWM pinindeki bir ESC; gaz sınırı ve rampa |
+| `o1_ex_udp` | IMU verisinin UDP ile MATLAB'e gönderilmesi |
+| `hil_quad_example` | Hardware-in-the-loop ve motor-in-the-loop |
+
+Hardware-in-the-loop örneğinde bir quadrotorun yönelim kontrolcüsü T3 Gemstone O1'de çalışır, araç ise
+bilgisayardaki Simulink'te benzetilir; ikisi her 4 ms'de bir UDP paketi alıp verir. Motor seçeneğiyle kart ayrıca
+tezgâhtaki dört ESC'yi sürer ve kendi IMU verisini geri gönderir. Şekil, dört motorla ve pervanesiz yapılmış 60 s'lik
+bir koşuyu gösterir.
+
+<Frame>
+    <img src="/images/simulink/hil-quad-board-run.png" alt="T3 Gemstone O1 üzerinde dört motorla hardware-in-the-loop koşusu" />
+</Frame>
+
+<Warning>
+Motor süren bir modeli çalıştırmadan önce pervaneleri sökün.
+</Warning>
+
+## 9. PIL ve MATLAB Fonksiyonları
+
+Processor-in-the-loop, üretilen kodu kartta çalıştırıp benzetimle karşılaştırır; profil ölçümü açıkken her görevin
+çalışma süresini raporlar:
+
+```matlab
+o1_prepare_model(mdl, struct('pil', true, 'profile', true));
+out = sim(mdl, 'SimulationMode', 'processor-in-the-loop (pil)');
+report(out.executionProfile)
+```
+
+Blokların System object'lerini (örneğin `o1.IMU` ve `o1.UDPSend`) kullanan bir MATLAB fonksiyonu, kartta her
+`Period` saniyede bir çalışan bir programa dönüştürülebilir:
+
+```matlab
+o = o1board;
+o1_codegen('imu_to_udp', {coder.Constant(o.hostAddress)}, 'Period', 0.001, 'Board', o);
+runModel(o, 'imu_to_udp')
+```
+
+## 10. Kart Araçları
+
+`o1board` betikler için bağlantı nesnesidir: kartta komut çalıştırır, dosya kopyalar, programları başlatır,
+listeler ve durdurur. Bir program kart açılırken systemd servisi olarak da başlatılabilir:
+
+```matlab
+addRunOnBoot(o, 'imu_to_udp', 'StartNow', true)
+```
+
+## 11. Kaynak Kod ve Atıf
+
+Kaynak kod, yardım sayfaları ve testler
+[bturkoglu/t3-gemstone-o1-simulink](https://github.com/bturkoglu/t3-gemstone-o1-simulink) deposundadır (MIT
+lisansı). Hata bildirimleri ve kart deneme sonuçları orada issue olarak açılabilir.
+
+Paketi yayımlanan bir çalışmada kullanırsanız lütfen şöyle atıf yapın:
+
+```text
+Türkoğlu, B. (2026). T3 Gemstone O1 Target for Simulink [Computer software]. Zenodo.
+https://doi.org/10.5281/zenodo.25071471
+```
