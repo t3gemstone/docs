@@ -63,7 +63,7 @@ ssh-copy-id -i ~/.ssh/id_ed25519.pub gemstone@192.168.7.2
 ```
 
 PWM pins also need their overlays in `/boot/uEnv.txt` and a udev rule; the
-[board setup guide](https://github.com/bturkoglu/t3-gemstone-o1-simulink/blob/main/docs/board-setup.md) lists each
+[board setup guide](https://github.com/t3gemstone/t3-gemstone-o1-simulink/blob/main/docs/board-setup.md) lists each
 step and the header pins the blocks use. Then check the board from MATLAB:
 
 ```matlab
@@ -113,7 +113,7 @@ In simulation on the computer the board blocks output zeros, so the same model r
 | Hardware-in-the-loop | round trip of one 4 ms step (median) between the board and Simulink |
 
 The full test list is in the repository's
-[testing notes](https://github.com/bturkoglu/t3-gemstone-o1-simulink/blob/main/docs/testing.md).
+[testing notes](https://github.com/t3gemstone/t3-gemstone-o1-simulink/blob/main/docs/testing.md).
 
 ## 8. Examples
 
@@ -170,8 +170,9 @@ addRunOnBoot(o, 'imu_to_udp', 'StartNow', true)
 ## 11. Source Code and Citation
 
 The source code, help pages and tests are in the
-[bturkoglu/t3-gemstone-o1-simulink](https://github.com/bturkoglu/t3-gemstone-o1-simulink) repository (MIT license).
-Bug reports and board test results are welcome there as issues.
+[t3gemstone/t3-gemstone-o1-simulink](https://github.com/t3gemstone/t3-gemstone-o1-simulink) repository (MIT license), a fork of the author's
+[bturkoglu/t3-gemstone-o1-simulink](https://github.com/bturkoglu/t3-gemstone-o1-simulink) repository. Releases and the issue tracker are in the author's repository;
+bug reports and board test results are welcome there as issues.
 
 If you use the package in published work, please cite it:
 

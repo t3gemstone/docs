@@ -63,7 +63,7 @@ ssh-copy-id -i ~/.ssh/id_ed25519.pub gemstone@192.168.7.2
 ```
 
 PWM pinleri için ayrıca `/boot/uEnv.txt` içinde ilgili overlay'ler ve bir udev kuralı gerekir; adımlar ve blokların
-kullandığı pinler [kart hazırlama kılavuzunda](https://github.com/bturkoglu/t3-gemstone-o1-simulink/blob/main/docs/board-setup.md)
+kullandığı pinler [kart hazırlama kılavuzunda](https://github.com/t3gemstone/t3-gemstone-o1-simulink/blob/main/docs/board-setup.md)
 yazılıdır. Ardından kartı MATLAB'den denetleyin:
 
 ```matlab
@@ -114,7 +114,7 @@ Bilgisayardaki benzetimde kart blokları sıfır verir; böylece aynı model hem
 | Hardware-in-the-loop | kart ile Simulink arasında gidiş-dönüş ortanca bir adım (4 ms) |
 
 Denemelerin tam listesi depodaki
-[test notlarındadır](https://github.com/bturkoglu/t3-gemstone-o1-simulink/blob/main/docs/testing.md).
+[test notlarındadır](https://github.com/t3gemstone/t3-gemstone-o1-simulink/blob/main/docs/testing.md).
 
 ## 8. Örnekler
 
@@ -171,8 +171,9 @@ addRunOnBoot(o, 'imu_to_udp', 'StartNow', true)
 ## 11. Kaynak Kod ve Atıf
 
 Kaynak kod, yardım sayfaları ve testler
-[bturkoglu/t3-gemstone-o1-simulink](https://github.com/bturkoglu/t3-gemstone-o1-simulink) deposundadır (MIT
-lisansı). Hata bildirimleri ve kart deneme sonuçları orada issue olarak açılabilir.
+[t3gemstone/t3-gemstone-o1-simulink](https://github.com/t3gemstone/t3-gemstone-o1-simulink) deposundadır (MIT lisansı). Bu depo, yazarın
+[bturkoglu/t3-gemstone-o1-simulink](https://github.com/bturkoglu/t3-gemstone-o1-simulink) deposunun çatalıdır. Sürümler ve hata takibi yazarın deposundadır; hata
+bildirimleri ve kart deneme sonuçları orada issue olarak açılabilir.
 
 Paketi yayımlanan bir çalışmada kullanırsanız lütfen şöyle atıf yapın:
 
