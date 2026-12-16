@@ -116,3 +116,14 @@ typedef struct {
     float temp;                     // Sıcaklık (°C)
 } icm20948_data_t;
 ```
+
+## 3. Python
+
+IMU, gemstone-io kütüphanesi ile Python'dan da okunabilir. Bkz. [Python](./python).
+
+```python
+from gemstone import IMU
+
+with IMU() as imu:
+    print(imu.read().accel)
+```

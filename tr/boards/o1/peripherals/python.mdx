@@ -1,0 +1,87 @@
+---
+title: 'Python'
+description: 'gemstone-io ile IMU, PWM, servo ve ESC kullanımı'
+---
+
+Bu bölümdeki örnekler C dili ve Linux'un `sysfs` arayüzü ile yapılmıştır. Hızlı denemeler, ders uygulamaları ve veri
+kaydı için aynı bileşenler, bu kart için yazılmış açık kaynaklı (MIT) [gemstone-io](https://github.com/bturkoglu/gemstone-io)
+kütüphanesi ile Python'dan da kullanılabilir.
+
+Kütüphanenin, kart imajında zaten bulunan Python 3.10 dışında bir bağımlılığı yoktur. T3-GEM-O1 üzerinde IMU, PWM
+kanalları ve ESC ile sürülen fırçasız motor ile denenmiştir.
+
+## 1. Kurulum
+
+```bash
+sudo pip3 install gemstone-io
+```
+
+`sudo` ile kurulduğunda kütüphane `root` kullanıcısı için de kullanılabilir olur. PWM için bu gereklidir (aşağıya
+bakınız).
+
+Kütüphanenin kartı gördüğünü kontrol edin:
+
+```bash
+gemstone info
+gemstone imu 2
+```
+
+İlk komut çekirdeği, belleği, IMU'yu ve PWM cihazlarını listeler. İkinci komut IMU'yu iki saniye boyunca okur.
+
+## 2. IMU
+
+`/dev/spidev0.3` üzerindeki ICM-20948 SPI ile okunur. Varsayılan kullanıcı `spi` grubunda olduğu için `root` yetkisi
+gerekmez.
+
+```python
+from gemstone import IMU
+
+with IMU(accel_range_g=8, gyro_range_dps=1000) as imu:
+    for s in imu.stream(seconds=1.0):
+        print(s.t, s.accel, s.gyro, s.temp_c)
+```
+
+`stream()` her yeni örneği döndürür, saniyede yaklaşık 1125 örnek. İvme m/s², açısal hız rad/s cinsindendir. Tek bir
+okuma için `imu.read()` kullanılabilir.
+
+## 3. PWM ve Servo
+
+Önce [PWM](./pwm) bölümünde anlatıldığı gibi pinin overlay dosyasını etkinleştirin. `/sys/class/pwm` altına yazmak
+`root` yetkisi gerektirdiği için bu betikleri `sudo python3` ile çalıştırın.
+
+```python
+from gemstone import PWMOutput, Servo
+
+led = PWMOutput("GPIO18", frequency=1000)
+led.duty = 0.25
+
+servo = Servo("GPIO16")       # 50 Hz, 1000-2000 µs
+servo.value = 0.5             # -1 ile 1 arasında
+```
+
+## 4. ESC ve Fırçasız Motor
+
+`Motor`, ESC'yi 400 Hz'de 1000-2000 µs darbelerle sürer.
+
+```python
+from gemstone import Motor
+
+m = Motor("GPIO12", max_throttle=0.5)
+m.arm()              # rölanti darbesi; ESC'nin bip seslerini bekleyin
+m.throttle = 0.3     # %30'a yumuşakça çıkar
+m.stop()
+```
+
+Program başladığında kütüphane ayrıca küçük bir süreç başlatır. Program nasıl biterse bitsin (hata, `Ctrl+C` veya
+`kill -9` dahil), bu süreç tüm PWM çıkışlarını güvenli değerlerine getirir (ESC'ler için 1000 µs).
+
+<Warning>
+İlk denemelerde pervaneleri sökün ve gövdeyi masaya sabitleyin.
+</Warning>
+
+## 5. Daha Fazlası
+
+Kütüphanede GPIO, CAN ve TIDL ile model çalıştırma için de sınıflar vardır. Bunların kullanımı, kart gelmeden
+bilgisayarda kod yazmak için benzetimli kart ve pinlerin tam listesi
+[gemstone-io deposunda](https://github.com/bturkoglu/gemstone-io) ve
+[dokümantasyonunda](https://bturkoglu.github.io/gemstone-io/) yer alır.
