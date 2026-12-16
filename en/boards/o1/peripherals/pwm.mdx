@@ -80,3 +80,15 @@ If the PWM device is no longer needed, an `unexport` operation can be performed.
 device from the system. The reason for writing `echo 0` is that it corresponds to `pwm0`, i.e., device number `0`.
 
 <SnippetUnexport />
+
+### PWM from Python
+
+After the overlay is enabled, the same outputs can be set from Python with the gemstone-io library, which does the
+`export`, `period`, `duty_cycle` and `enable` steps above. See [Python](./python).
+
+```python
+from gemstone import PWMOutput
+
+p = PWMOutput("GPIO12", frequency=1000)
+p.duty = 0.25
+```

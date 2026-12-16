@@ -1,0 +1,86 @@
+---
+title: 'Python'
+description: 'Using the IMU, PWM, servos and ESCs from Python with gemstone-io'
+---
+
+The examples in this section use C and the Linux `sysfs` interface. For quick tests, classroom work and data
+recording, the same peripherals can also be used from Python with
+[gemstone-io](https://github.com/bturkoglu/gemstone-io), an open-source (MIT) library written for this board.
+
+The library has no dependency other than Python 3.10, which is already on the board image. It was tested on a
+T3-GEM-O1 with the IMU, the PWM channels and an ESC-driven brushless motor.
+
+## 1. Installation
+
+```bash
+sudo pip3 install gemstone-io
+```
+
+Installing with `sudo` makes the library available to `root` as well, which is needed for PWM (see below).
+
+Check that the library can see the board:
+
+```bash
+gemstone info
+gemstone imu 2
+```
+
+The first command prints the kernel, memory, IMU and PWM devices. The second one reads the IMU for two seconds.
+
+## 2. IMU
+
+The ICM-20948 on `/dev/spidev0.3` is read over SPI. No `root` access is needed, because the default user is in the
+`spi` group.
+
+```python
+from gemstone import IMU
+
+with IMU(accel_range_g=8, gyro_range_dps=1000) as imu:
+    for s in imu.stream(seconds=1.0):
+        print(s.t, s.accel, s.gyro, s.temp_c)
+```
+
+`stream()` returns every new sample, about 1125 samples per second. Acceleration is in m/s², angular rate in rad/s.
+For a single reading, use `imu.read()`.
+
+## 3. PWM and Servo
+
+Enable the overlay of the PWM pin first, as described in [PWM](./pwm). Writing to `/sys/class/pwm` needs `root`, so
+run these scripts with `sudo python3`.
+
+```python
+from gemstone import PWMOutput, Servo
+
+led = PWMOutput("GPIO18", frequency=1000)
+led.duty = 0.25
+
+servo = Servo("GPIO16")       # 50 Hz, 1000-2000 µs
+servo.value = 0.5             # between -1 and 1
+```
+
+## 4. ESC and Brushless Motor
+
+`Motor` drives an ESC at 400 Hz with 1000-2000 µs pulses.
+
+```python
+from gemstone import Motor
+
+m = Motor("GPIO12", max_throttle=0.5)
+m.arm()              # idle pulse; wait for the ESC beeps
+m.throttle = 0.3     # ramps to 30 %
+m.stop()
+```
+
+When the program starts, the library also starts a small separate process. If the program ends in any way, including
+an exception, `Ctrl+C` or `kill -9`, this process sets every PWM output back to its safe value (1000 µs for ESCs).
+
+<Warning>
+Remove the propellers for the first tests and fix the frame to the table.
+</Warning>
+
+## 5. More
+
+The library also has classes for GPIO, CAN and TIDL model inference. Their usage, a simulated board for writing code
+on a computer, and the full list of pins are in the
+[gemstone-io repository](https://github.com/bturkoglu/gemstone-io) and its
+[documentation](https://bturkoglu.github.io/gemstone-io/).

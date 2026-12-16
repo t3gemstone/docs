@@ -96,6 +96,7 @@
                     "group": "Bileşenler",
                     "pages": [
                       "tr/boards/o1/peripherals/introduction",
+                      "tr/boards/o1/peripherals/python",
                       "tr/boards/o1/peripherals/serial",
                       "tr/boards/o1/peripherals/gpio",
                       "tr/boards/o1/peripherals/i2c",
@@ -344,6 +345,7 @@
                     "group": "Components",
                     "pages": [
                       "en/boards/o1/peripherals/introduction",
+                      "en/boards/o1/peripherals/python",
                       "en/boards/o1/peripherals/serial",
                       "en/boards/o1/peripherals/gpio",
                       "en/boards/o1/peripherals/i2c",
