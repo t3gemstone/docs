@@ -89,3 +89,24 @@ improve customer experience.
 
 The source code is available on Texas Instruments' GitHub
 [edgeai-gst-apps-people-tracking repository](https://github.com/TexasInstruments-Sandbox/edgeai-gst-apps-people-tracking).
+
+### Model Benchmark
+
+This community project compares the accuracy and speed of object detection models on the C7x/MMA accelerator of
+the T3 Gemstone O1. All models were compiled to INT8 with TIDL and measured on the board with Edge AI SDK 11.00,
+using the same 1000 images from COCO val2017.
+
+| Model             | Input Size | mAP@0.5:0.95 | Latency (ms) | FPS  |
+| ----------------- | ---------- | ------------ | ------------ | ---- |
+| YOLOX-nano-lite   | 416x416    | 23.0         | 13.5         | 74   |
+| YOLOX-tiny-lite   | 416x416    | 29.0         | 16.6         | 60   |
+| SSD-MobileNetV2   | 300x300    | 28.3         | 18.8         | 53   |
+| YOLOX-s-lite      | 640x640    | 37.3         | 42.6         | 23.5 |
+| YOLOX-m-lite      | 640x640    | 42.9         | 86.6         | 11.6 |
+
+Latency and FPS cover model inference only; camera capture, pre-processing and drawing are not included.
+The official YOLOv8n model hung on the accelerator during these tests, so it has no result. The repository
+describes what is known about this issue.
+
+The source code, measurement method and detailed results are available in the
+[gemstoneo1_aimodels_benchmark repository](https://github.com/baharkocgunduz/gemstoneo1_aimodels_benchmark/blob/main/README.en.md).

@@ -92,3 +92,25 @@ bir ısı haritası bulunur. Bu özellik, insan davranışlarını anlamak için
 Kaynak kodları Texas Instruments'ın GitHub üzerindeki 
 [edgeai-gst-apps-people-tracking deposunda](https://github.com/TexasInstruments-Sandbox/edgeai-gst-apps-people-tracking)
 mevcuttur.
+
+### Model Benchmark
+
+Bu topluluk projesi, nesne tespit modellerinin T3 Gemstone O1 üzerindeki C7x/MMA hızlandırıcısında doğruluk ve
+hızını karşılaştırır. Tüm modeller TIDL ile INT8 olarak derlenmiş ve Edge AI SDK 11.00 yüklü kartta, COCO val2017
+veri setinden seçilen aynı 1000 görüntüyle ölçülmüştür.
+
+| Model             | Giriş Boyutu | mAP@0.5:0.95 | Gecikme (ms) | FPS  |
+| ----------------- | ------------ | ------------ | ------------ | ---- |
+| YOLOX-nano-lite   | 416x416      | 23,0         | 13,5         | 74   |
+| YOLOX-tiny-lite   | 416x416      | 29,0         | 16,6         | 60   |
+| SSD-MobileNetV2   | 300x300      | 28,3         | 18,8         | 53   |
+| YOLOX-s-lite      | 640x640      | 37,3         | 42,6         | 23,5 |
+| YOLOX-m-lite      | 640x640      | 42,9         | 86,6         | 11,6 |
+
+Gecikme ve FPS yalnızca model çıkarımını kapsar; kameradan görüntü alma, ön işleme ve çizim dahil değildir.
+Resmi YOLOv8n modeli bu testlerde hızlandırıcı üzerinde takıldığı için sonucu yoktur. Bu sorun hakkında
+bilinenler depoda açıklanmıştır.
+
+Kaynak kodları, ölçüm yöntemi ve ayrıntılı sonuçlar GitHub üzerindeki
+[gemstoneo1_aimodels_benchmark deposunda](https://github.com/baharkocgunduz/gemstoneo1_aimodels_benchmark)
+mevcuttur.
