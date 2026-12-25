@@ -4,11 +4,11 @@ description: 'gemstone-io ile IMU, PWM, servo ve ESC kullanımı'
 ---
 
 Bu bölümdeki örnekler C dili ve Linux'un `sysfs` arayüzü ile yapılmıştır. Hızlı denemeler, ders uygulamaları ve veri
-kaydı için aynı bileşenler, bu kart için yazılmış açık kaynaklı (MIT) [gemstone-io](https://github.com/bturkoglu/gemstone-io)
+kaydı için aynı bileşenler, bu kart için yazılmış açık kaynaklı (MIT) [gemstone-io](https://github.com/t3gemstone/gemstone-io)
 kütüphanesi ile Python'dan da kullanılabilir.
 
-Kütüphanenin, kart imajında zaten bulunan Python 3.10 dışında bir bağımlılığı yoktur. T3-GEM-O1 üzerinde IMU, PWM
-kanalları ve ESC ile sürülen fırçasız motor ile denenmiştir.
+Kütüphanenin, kart imajında zaten bulunan Python 3.10 dışında bir bağımlılığı yoktur. T3-GEM-O1 üzerinde IMU,
+GPIO12, GPIO16, GPIO18 ve GPIO13 pinlerinde PWM ve ESC ile sürülen fırçasız motor ile denenmiştir.
 
 ## 1. Kurulum
 
@@ -30,8 +30,8 @@ gemstone imu 2
 
 ## 2. IMU
 
-`/dev/spidev0.3` üzerindeki ICM-20948 SPI ile okunur. Varsayılan kullanıcı `spi` grubunda olduğu için `root` yetkisi
-gerekmez.
+`/dev/spidev0.3` üzerindeki ICM-20948 (bkz. [IMU](./imu)) SPI ile okunur. Varsayılan kullanıcı `spi` grubunda olduğu için
+`root` yetkisi gerekmez.
 
 ```python
 from gemstone import IMU
@@ -79,9 +79,57 @@ Program başladığında kütüphane ayrıca küçük bir süreç başlatır. Pr
 İlk denemelerde pervaneleri sökün ve gövdeyi masaya sabitleyin.
 </Warning>
 
-## 5. Daha Fazlası
+## 5. Bilgisayarda Kod Yazma
 
-Kütüphanede GPIO, CAN ve TIDL ile model çalıştırma için de sınıflar vardır. Bunların kullanımı, kart gelmeden
-bilgisayarda kod yazmak için benzetimli kart ve pinlerin tam listesi
-[gemstone-io deposunda](https://github.com/bturkoglu/gemstone-io) ve
-[dokümantasyonunda](https://bturkoglu.github.io/gemstone-io/) yer alır.
+Kütüphane, kart olmayan bir bilgisayarda benzetimli bir kart kullanır. Böylece program kart gelmeden yazılıp
+denenebilir. Kurulum `pip install gemstone-io` ile yapılır (Python 3.10 veya üstü). Linux bilgisayarda
+`GEMSTONE_MOCK=1` ortam değişkenini verin; diğer işletim sistemlerinde benzetimli kart kendiliğinden seçilir (macOS'ta
+denendi).
+
+```bash
+gemstone info
+```
+
+```json
+{
+  "model": "simulated T3 Gemstone O1",
+  "mock": true
+}
+```
+
+Benzetimli IMU, z ekseninde yer çekimini biraz gürültüyle döndürür. PWM, servo ve motor nesneleri verilen değerleri
+saklar ve `root` yetkisi istemez. Böylece programın sınırları ve mantığı donanım olmadan denetlenebilir.
+
+```python
+from gemstone import IMU, Motor, Servo
+
+with IMU() as imu:
+    print(imu.read().accel)       # yaklaşık (0, 0, 9.8)
+
+servo = Servo("GPIO16")
+servo.value = 0.5
+print(servo.pulse_us)             # 1750.0
+
+m = Motor("GPIO12", max_throttle=0.5)
+m.throttle = 0.8                  # max_throttle ile sınırlanır
+print(m.throttle, m.pulse_us)     # 0.5 1500.0
+```
+
+Aynı program sonra kartta da çalışır; kartta PWM için yukarıda anlatılan overlay ve `root` yetkisi gerekir.
+
+## 6. PWM Pin Adları
+
+PWM sınıfları 40-pin header'daki pinin adını alır. Arayüzler ve overlay dosyaları [PWM](./pwm) bölümünde
+listelenmiştir.
+
+| Kütüphanedeki ad | Arayüz |
+| --- | --- |
+| `"GPIO12"` | PWM-ECAP0 |
+| `"GPIO16"` | PWM-ECAP1 |
+| `"GPIO18"` | PWM-ECAP2 |
+| `"GPIO5"` | PWM-0A |
+| `"GPIO14"` | PWM-0B |
+| `"GPIO6"` | PWM-1A |
+| `"GPIO13"` | PWM-1B |
+
+Bir EPWM biriminin iki çıkışı (0A ile 0B, 1A ile 1B) aynı frekansı paylaşır. Başka bir pin adı `ValueError` verir.

@@ -5,10 +5,10 @@ description: 'Using the IMU, PWM, servos and ESCs from Python with gemstone-io'
 
 The examples in this section use C and the Linux `sysfs` interface. For quick tests, classroom work and data
 recording, the same peripherals can also be used from Python with
-[gemstone-io](https://github.com/bturkoglu/gemstone-io), an open-source (MIT) library written for this board.
+[gemstone-io](https://github.com/t3gemstone/gemstone-io), an open-source (MIT) library written for this board.
 
 The library has no dependency other than Python 3.10, which is already on the board image. It was tested on a
-T3-GEM-O1 with the IMU, the PWM channels and an ESC-driven brushless motor.
+T3-GEM-O1 with the IMU, PWM on GPIO12, GPIO16, GPIO18 and GPIO13, and an ESC-driven brushless motor.
 
 ## 1. Installation
 
@@ -29,8 +29,8 @@ The first command prints the kernel, memory, IMU and PWM devices. The second one
 
 ## 2. IMU
 
-The ICM-20948 on `/dev/spidev0.3` is read over SPI. No `root` access is needed, because the default user is in the
-`spi` group.
+The ICM-20948 on `/dev/spidev0.3` (see [IMU](./imu)) is read over SPI. No `root` access is needed, because the
+default user is in the `spi` group.
 
 ```python
 from gemstone import IMU
@@ -78,9 +78,57 @@ an exception, `Ctrl+C` or `kill -9`, this process sets every PWM output back to 
 Remove the propellers for the first tests and fix the frame to the table.
 </Warning>
 
-## 5. More
+## 5. Writing Code on a Computer
 
-The library also has classes for GPIO, CAN and TIDL model inference. Their usage, a simulated board for writing code
-on a computer, and the full list of pins are in the
-[gemstone-io repository](https://github.com/bturkoglu/gemstone-io) and its
-[documentation](https://bturkoglu.github.io/gemstone-io/).
+On a computer that is not the board, the library uses a simulated board, so a program can be written and tried before
+the board arrives. Install it with `pip install gemstone-io` (Python 3.10 or newer). On a Linux computer set
+`GEMSTONE_MOCK=1`; on other operating systems the simulated board is selected automatically (tried on macOS).
+
+```bash
+gemstone info
+```
+
+```json
+{
+  "model": "simulated T3 Gemstone O1",
+  "mock": true
+}
+```
+
+The simulated IMU returns gravity on the z axis with a little noise. PWM, servo and motor objects keep the values
+they are given and need no `root`, so the limits and the logic of a program can be checked without hardware.
+
+```python
+from gemstone import IMU, Motor, Servo
+
+with IMU() as imu:
+    print(imu.read().accel)       # about (0, 0, 9.8)
+
+servo = Servo("GPIO16")
+servo.value = 0.5
+print(servo.pulse_us)             # 1750.0
+
+m = Motor("GPIO12", max_throttle=0.5)
+m.throttle = 0.8                  # capped at max_throttle
+print(m.throttle, m.pulse_us)     # 0.5 1500.0
+```
+
+The same program then runs on the board, where PWM needs the overlay and `root` as described above.
+
+## 6. PWM Pin Names
+
+The PWM classes take the name of the pin on the 40-pin header. The interfaces and their overlay files are listed in
+[PWM](./pwm).
+
+| Name in the library | Interface |
+| --- | --- |
+| `"GPIO12"` | PWM-ECAP0 |
+| `"GPIO16"` | PWM-ECAP1 |
+| `"GPIO18"` | PWM-ECAP2 |
+| `"GPIO5"` | PWM-0A |
+| `"GPIO14"` | PWM-0B |
+| `"GPIO6"` | PWM-1A |
+| `"GPIO13"` | PWM-1B |
+
+The two outputs of one EPWM unit (0A and 0B, 1A and 1B) share one frequency. Any other pin name raises a
+`ValueError`.
