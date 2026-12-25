@@ -43,7 +43,7 @@ killed.
 In MATLAB, open **Add-Ons > Get Add-Ons**, search for **T3 Gemstone O1** and install the package. It is also on
 [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185442-t3-gemstone-o1-target-for-simulink),
 and the `.mltbx` file is on the
-[release page](https://github.com/bturkoglu/t3-gemstone-o1-simulink/releases/latest) of the source repository.
+[release page](https://github.com/t3gemstone/t3-gemstone-o1-simulink/releases/latest) of the source repository.
 
 The blocks appear in the Library Browser under **T3 Gemstone O1**, and the help pages in the Help browser under
 **Supplemental Software**.
@@ -165,18 +165,4 @@ on the board. A program can also start at boot as a systemd service:
 
 ```matlab
 addRunOnBoot(o, 'imu_to_udp', 'StartNow', true)
-```
-
-## 11. Source Code and Citation
-
-The source code, help pages and tests are in the
-[t3gemstone/t3-gemstone-o1-simulink](https://github.com/t3gemstone/t3-gemstone-o1-simulink) repository (MIT license), a fork of the author's
-[bturkoglu/t3-gemstone-o1-simulink](https://github.com/bturkoglu/t3-gemstone-o1-simulink) repository. Releases and the issue tracker are in the author's repository;
-bug reports and board test results are welcome there as issues.
-
-If you use the package in published work, please cite it:
-
-```text
-Türkoğlu, B. (2026). T3 Gemstone O1 Target for Simulink [Computer software]. Zenodo.
-https://doi.org/10.5281/zenodo.25071471
 ```
