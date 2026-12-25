@@ -1,0 +1,134 @@
+---
+title: 'Python'
+description: 'Using the IMU, PWM, servos and ESCs from Python with gemstone-io'
+---
+
+The examples in this section use C and the Linux `sysfs` interface. For quick tests, classroom work and data
+recording, the same peripherals can also be used from Python with
+[gemstone-io](https://github.com/t3gemstone/gemstone-io), an open-source (MIT) library written for this board.
+
+The library has no dependency other than Python 3.10, which is already on the board image. It was tested on a
+T3-GEM-O1 with the IMU, PWM on GPIO12, GPIO16, GPIO18 and GPIO13, and an ESC-driven brushless motor.
+
+## 1. Installation
+
+```bash
+sudo pip3 install gemstone-io
+```
+
+Installing with `sudo` makes the library available to `root` as well, which is needed for PWM (see below).
+
+Check that the library can see the board:
+
+```bash
+gemstone info
+gemstone imu 2
+```
+
+The first command prints the kernel, memory, IMU and PWM devices. The second one reads the IMU for two seconds.
+
+## 2. IMU
+
+The ICM-20948 on `/dev/spidev0.3` (see [IMU](./imu)) is read over SPI. No `root` access is needed, because the
+default user is in the `spi` group.
+
+```python
+from gemstone import IMU
+
+with IMU(accel_range_g=8, gyro_range_dps=1000) as imu:
+    for s in imu.stream(seconds=1.0):
+        print(s.t, s.accel, s.gyro, s.temp_c)
+```
+
+`stream()` returns every new sample, about 1125 samples per second. Acceleration is in m/s², angular rate in rad/s.
+For a single reading, use `imu.read()`.
+
+## 3. PWM and Servo
+
+Enable the overlay of the PWM pin first, as described in [PWM](./pwm). Writing to `/sys/class/pwm` needs `root`, so
+run these scripts with `sudo python3`.
+
+```python
+from gemstone import PWMOutput, Servo
+
+led = PWMOutput("GPIO18", frequency=1000)
+led.duty = 0.25
+
+servo = Servo("GPIO16")       # 50 Hz, 1000-2000 µs
+servo.value = 0.5             # between -1 and 1
+```
+
+## 4. ESC and Brushless Motor
+
+`Motor` drives an ESC at 400 Hz with 1000-2000 µs pulses.
+
+```python
+from gemstone import Motor
+
+m = Motor("GPIO12", max_throttle=0.5)
+m.arm()              # idle pulse; wait for the ESC beeps
+m.throttle = 0.3     # ramps to 30 %
+m.stop()
+```
+
+When the program starts, the library also starts a small separate process. If the program ends in any way, including
+an exception, `Ctrl+C` or `kill -9`, this process sets every PWM output back to its safe value (1000 µs for ESCs).
+
+<Warning>
+Remove the propellers for the first tests and fix the frame to the table.
+</Warning>
+
+## 5. Writing Code on a Computer
+
+On a computer that is not the board, the library uses a simulated board, so a program can be written and tried before
+the board arrives. Install it with `pip install gemstone-io` (Python 3.10 or newer). On a Linux computer set
+`GEMSTONE_MOCK=1`; on other operating systems the simulated board is selected automatically (tried on macOS).
+
+```bash
+gemstone info
+```
+
+```json
+{
+  "model": "simulated T3 Gemstone O1",
+  "mock": true
+}
+```
+
+The simulated IMU returns gravity on the z axis with a little noise. PWM, servo and motor objects keep the values
+they are given and need no `root`, so the limits and the logic of a program can be checked without hardware.
+
+```python
+from gemstone import IMU, Motor, Servo
+
+with IMU() as imu:
+    print(imu.read().accel)       # about (0, 0, 9.8)
+
+servo = Servo("GPIO16")
+servo.value = 0.5
+print(servo.pulse_us)             # 1750.0
+
+m = Motor("GPIO12", max_throttle=0.5)
+m.throttle = 0.8                  # capped at max_throttle
+print(m.throttle, m.pulse_us)     # 0.5 1500.0
+```
+
+The same program then runs on the board, where PWM needs the overlay and `root` as described above.
+
+## 6. PWM Pin Names
+
+The PWM classes take the name of the pin on the 40-pin header. The interfaces and their overlay files are listed in
+[PWM](./pwm).
+
+| Name in the library | Interface |
+| --- | --- |
+| `"GPIO12"` | PWM-ECAP0 |
+| `"GPIO16"` | PWM-ECAP1 |
+| `"GPIO18"` | PWM-ECAP2 |
+| `"GPIO5"` | PWM-0A |
+| `"GPIO14"` | PWM-0B |
+| `"GPIO6"` | PWM-1A |
+| `"GPIO13"` | PWM-1B |
+
+The two outputs of one EPWM unit (0A and 0B, 1A and 1B) share one frequency. Any other pin name raises a
+`ValueError`.
